@@ -1,0 +1,222 @@
+#TouhouDanmakufu[Single]
+#ScriptVersion[3]
+#Title[" bird hunting ritual "]
+#Text["i just ate lamb and it was really super good"] 
+
+#include "script/default_system/Default_ShotConst.txt"
+//maaaaan wtf? lulul
+
+let objBoss;
+let count = 0;
+let objScene = GetEnemyBossSceneObjectID();
+
+let angleCornerShot1 = 0;
+let angleCornerShot2 = 0;
+
+/**/
+
+@Event{
+    //set boss life
+    alternative(GetEventType())
+    case(EV_REQUEST_LIFE){
+        SetScriptResult(500);
+    }
+
+    //set spell card timer!
+    case(EV_REQUEST_TIMER){
+        SetScriptResult(60);
+    }
+
+    //set the starting spellcard bonus!!!
+    case(EV_REQUEST_SPELL_SCORE){
+        SetScriptResult(1000000);
+    }
+}
+
+@Initialize{
+
+    objBoss = ObjEnemy_Create(OBJ_ENEMY_BOSS);
+    ObjEnemy_Regist(objBoss);
+    let imgExRumia = GetCurrentScriptDirectory() ~ "ExRumia.png";
+    ObjPrim_SetTexture(objBoss, imgExRumia);
+    ObjSprite2D_SetSourceRect(objBoss, 64, 1, 127, 64);
+    ObjSprite2D_SetDestCenter(objBoss);
+    
+    //move da boss!!!!!!!!!!!!!
+    ObjMove_SetDestAtFrame(objBoss, GetCenterX(), 60, 60);
+    
+    //Spell card start!
+    
+
+    TFinalize;
+    mainTask;
+}
+
+@MainLoop{
+    //set hitbox
+    ObjEnemy_SetIntersectionCircleToShot(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 32); 
+    ObjEnemy_SetIntersectionCircleToPlayer(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 24);
+    
+    
+    /*if(count % 30 == 0){//every 30 frames
+    let angleT = GetAngleToPlayer(objBoss);//get the angle to the player (so glad thats a feature here lol)
+        CreateShotA1(ObjMove_GetX(objBoss) - , ObjMove_GetY(objBoss) + 100, 2, angleT, DS_BALL_S_RED, 5);
+    }*/
+    count++;
+    yield;
+
+}
+
+
+
+
+
+
+task mainTask{
+    //wait(120);
+
+    loop(60) { yield; }
+    ObjEnemyBossScene_StartSpell(objScene);
+
+   
+    lateralShot;
+    aimedShot;
+    cornerEllipses;
+    
+}
+
+
+
+//upon dying, all the boss's shots will be deleted, and so will the boss!
+task TFinalize {
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0)
+    {yield;}
+    
+    //ADD SPELL CARD BONUS
+    if(ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SHOOTDOWN_COUNT)
+        +ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SPELL_COUNT) == 0){
+    AddScore(ObjEnemyBossScene_GetInfo(objScene, INFO_SPELL_SCORE));}
+
+    Obj_Delete(objBoss);
+    DeleteShotAll(TYPE_ALL, TYPE_IMMEDIATE);//remove all of the shots, like when finishing a boss
+    SetAutoDeleteObject(true);//when true, all objs spawned by THIS script will be deleted at the end
+    CloseScript(GetOwnScriptID());
+
+    return;
+}
+
+//required functions
+
+
+//GET THE CENTER COORDS OF THE STAGE
+function GetCenterX(){
+    return GetStgFrameWidth() / 2;
+}
+    
+function GetCenterY(){
+    return GetStgFrameHeight() / 2;
+}
+
+function wait(n){
+     loop(n){yield;}
+}
+
+function rand_int(min, max){
+  return round(rand(min, max));
+}
+
+
+task fire{
+    if(ObjEnemy_GetInfo(objBoss, INFO_LIFE) <= 0){return;} //Default kill to prevent (0,0) spawning
+    let angleT = GetAngleToPlayer(objBoss);
+    CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, angleT, DS_BALL_S_RED, 5);
+}
+
+task movement{
+        while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+
+            ObjMove_SetDestAtFrame(objBoss, rand(GetCenterX() + 90, GetCenterX() - 90), rand(GetCenterY() - 60, GetCenterY() - 120), 60);
+            wait(240);
+        }
+}
+
+
+
+
+
+
+
+
+//spell components
+
+task lateralShot{
+     while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+        //lateral knife shot!!
+        CreateShotA1(ObjMove_GetX(objBoss) - 10, ObjMove_GetY(objBoss) + 100, 2, 0, 137, 5);
+        CreateShotA1(ObjMove_GetX(objBoss) + 10, ObjMove_GetY(objBoss) + 100, 2, 180, 137, 5);
+
+         CreateShotA1(ObjMove_GetX(objBoss) - 10, ObjMove_GetY(objBoss) + 200, 2, 0, 141, 5);
+        CreateShotA1(ObjMove_GetX(objBoss) + 10, ObjMove_GetY(objBoss) + 200, 2, 180, 141, 5);
+        //207
+         
+
+         ascent(i in 0..4) {
+            CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, 90 + (i * 10) + 10, 207, 5);
+             CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, 90 - (i * 10 + 10), 207, 5);
+         }
+
+        yield;
+        wait(20);
+    }
+}
+
+
+task aimedShot{
+
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+        //shot at player
+        let playerAngle = GetAngleToPlayer(objBoss);
+        let offset = 10; 
+
+        
+        CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 6, playerAngle, 79, 5);
+        ascent(i in 0..4) {
+
+            CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 6, playerAngle + offset + i, 79, 5);
+            CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 6, playerAngle - offset - i, 79, 5);
+            
+        }
+
+
+        yield;
+        wait(50);
+    }
+    
+}
+
+task cornerEllipses{
+
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+        
+        if (angleCornerShot1 > 359){
+            angleCornerShot1 = 0;
+        }
+        else{
+            angleCornerShot1 += 5;
+        }
+        if (angleCornerShot1 < -360){
+            angleCornerShot2 = 0;
+        }
+        else{
+             angleCornerShot2 -= 5;
+        }
+        CreateShotA1(50, 400, 2, angleCornerShot1, 1, 5);
+        CreateShotA1(300, 400, 2, angleCornerShot2, 1, 5);
+        CreateShotA1(50, 50, 2, angleCornerShot1, 1, 5);
+        CreateShotA1(300, 50, 2, angleCornerShot2, 1, 5);
+
+        yield;
+        wait(10);
+    }
+
+}

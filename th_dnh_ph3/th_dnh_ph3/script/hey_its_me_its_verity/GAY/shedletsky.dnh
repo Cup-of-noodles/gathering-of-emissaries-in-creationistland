@@ -1,0 +1,248 @@
+#TouhouDanmakufu[Single]
+#ScriptVersion[3]
+#Title[" 'true' taxevader "]
+#Text["goodbye"] 
+
+#include "script/default_system/Default_ShotConst.txt"
+//maaaaan wtf? lulul
+
+let objBoss;
+let count = 0;
+//DIFFERENT THAN COUNT OMG
+let frameCounter = 0;
+
+//used to keep track of angle spawning
+let angle = 0;
+
+let objScene = GetEnemyBossSceneObjectID();
+/**/
+
+
+
+@Event{
+    //set boss life
+    alternative(GetEventType())
+    case(EV_REQUEST_LIFE){
+        SetScriptResult(500);
+    }
+
+    //set spell card timer!
+    case(EV_REQUEST_TIMER){
+        SetScriptResult(60);
+    }
+
+    //set the starting spellcard bonus!!!
+    case(EV_REQUEST_SPELL_SCORE){
+        SetScriptResult(1000000);
+    }
+}
+
+@Initialize{
+
+    objBoss = ObjEnemy_Create(OBJ_ENEMY_BOSS);
+    ObjEnemy_Regist(objBoss);
+    let imgExRumia = GetCurrentScriptDirectory() ~ "ExRumia.png";
+    //let imgExRumia = GetCurrentScriptDirectory() ~ "BIGLETSKY.png";
+
+    //set counter
+    
+    ObjPrim_SetTexture(objBoss, imgExRumia);
+    ObjSprite2D_SetSourceRect(objBoss, 64, 1, 127, 64);
+    ObjSprite2D_SetDestCenter(objBoss);
+    
+    //move da boss!!!!!!!!!!!!!
+    ObjMove_SetDestAtFrame(objBoss, GetCenterX(), 60, 60);
+    
+    //Spell card start!
+    ObjEnemyBossScene_StartSpell(objScene);
+
+    
+
+    TFinalize;
+    mainTask;
+}
+
+@MainLoop{
+    //set hitbox
+    ObjEnemy_SetIntersectionCircleToShot(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 32); 
+    ObjEnemy_SetIntersectionCircleToPlayer(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 24);
+    
+    //WriteLog("Taxevasions's buildermon");
+   
+    frameCounter++;
+    if (frameCounter == 20){
+
+        //get player's position
+        WriteLog("Taxevasion!! PlayerX " ~ ToString(GetPlayerX()));
+        WriteLog("Taxevasion!! PlayerY " ~ ToString(GetPlayerY()));
+
+        fire();
+    }
+
+    if (frameCounter % 120 == 0){
+        //create bullets in a radius of 100 pixels
+        CreateInCircle(DS_BALL_S_BLUE);
+
+        CreateInCircleEVIL(DS_BALL_S_RED);
+    }
+    
+
+    yield;
+
+}
+
+
+
+
+
+
+task mainTask{
+    //wait(120);
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+        //We will be inserting the bullet spawning here.
+        //let obj = CreateLooseLaserA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 3, GetAngleToPlayer(objBoss), 75, 18, 1025, 0);
+        yield;
+        wait(2);
+    }
+    
+}
+
+
+
+//upon dying, all the boss's shots will be deleted, and so will the boss!
+task TFinalize {
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0)
+    {yield;}
+    
+    //ADD SPELL CARD BONUS
+    if(ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SHOOTDOWN_COUNT)
+        +ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SPELL_COUNT) == 0){
+    AddScore(ObjEnemyBossScene_GetInfo(objScene, INFO_SPELL_SCORE));}
+
+    Obj_Delete(objBoss);
+    DeleteShotAll(TYPE_ALL, TYPE_IMMEDIATE);//remove all of the shots, like when finishing a boss
+    SetAutoDeleteObject(true);//when true, all objs spawned by THIS script will be deleted at the end
+    CloseScript(GetOwnScriptID());
+
+    return;
+}
+
+//required functions
+
+
+//GET THE CENTER COORDS OF THE STAGE
+function GetCenterX(){
+    return GetStgFrameWidth() / 2;
+}
+    
+function GetCenterY(){
+    return GetStgFrameHeight() / 2;
+}
+
+function wait(n){
+     loop(n){yield;}
+}
+
+function rand_int(min, max){
+  return round(rand(min, max));
+}
+
+
+task fire{
+    if(ObjEnemy_GetInfo(objBoss, INFO_LIFE) <= 0){return;} //Default kill to prevent (0,0) spawning
+    let angleT = GetAngleToPlayer(objBoss);
+    CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, angleT, DS_BALL_S_RED, 5);
+}
+
+task movement{
+        while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+
+            ObjMove_SetDestAtFrame(objBoss, rand(GetCenterX() + 90, GetCenterX() - 90), rand(GetCenterY() - 60, GetCenterY() - 120), 60);
+            wait(240);
+        }
+}
+
+
+//meant for rotating a bullet "frame"
+
+task CreateInCircle(bullet) {
+    
+    let listOfXCords = [0, 96, 192, 288 , 384,  384 + 94 384, 384, 384 ];
+    let listOfYCords = [0,  0,  0,   0 ,   0 ,              112, 224, 336 ];
+
+
+    // Keep  going thile angle viable
+
+        // get the new X and Y coordinates
+
+        ascent(coordCounter in 0..8){
+            let newX = listOfXCords[coordCounter];
+            let newY = listOfYCords[coordCounter];
+        
+            //point bullet depending on direction
+            let angleT = 0;
+
+             if (coordCounter < 5){
+                //point down
+                angleT = 90;
+                
+            }
+            else{
+                //point left
+                angleT = 180;
+            }
+
+            CreateShotA1(newX, newY, 4, angleT, bullet, 40);
+        }
+        
+
+        // Wait 1 frame before updating again
+        yield;
+    
+    
+}
+
+
+
+task CreateInCircleEVIL(bullet) {
+   
+    
+
+        // get the new X and Y coordinates
+        let listOfXCords = [0, 0,   0,   0,   96,   192, 288, 384, 384 + 96];
+        let listOfYCords = [0, 112, 224, 336, 336 , 336, 336, 336, 336];
+       
+
+        
+
+        ascent(coordCounter in 0..8){
+            let newX = listOfXCords[coordCounter];
+            let newY = listOfYCords[coordCounter];
+        
+            //point bullet depending on direction
+            let angleT = 0;
+
+             if (coordCounter < 5){
+                //point right
+                angleT = 0;
+            }
+            else{
+                //point up
+                angleT = 270;
+            }
+
+            if (newY == 336){
+                newY += 96;
+                WriteLog("HEYYY!! BULLTY " ~ ToString(newY));
+                
+            }
+
+            CreateShotA1(newX, newY, 4, angleT, bullet, 40);
+        }
+        
+
+        // Wait 1 frame before updating again
+        yield;
+    
+    
+}

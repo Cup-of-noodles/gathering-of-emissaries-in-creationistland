@@ -1,0 +1,125 @@
+#TouhouDanmakufu[Single]
+#ScriptVersion[3]
+#Title["Taxevasion's first frolick in danmakufu!"]
+#Text["hi ig???"] 
+
+#include "script/default_system/Default_ShotConst.txt"
+//maaaaan wtf? lulul
+
+let objBoss;
+let count = 0;
+let objScene = GetEnemyBossSceneObjectID();
+/**/
+
+@Event{
+    //set boss life
+    alternative(GetEventType())
+    case(EV_REQUEST_LIFE){
+        SetScriptResult(500);
+    }
+
+    //set spell card timer!
+    case(EV_REQUEST_TIMER){
+        SetScriptResult(60);
+    }
+
+    //set the starting spellcard bonus!!!
+    case(EV_REQUEST_SPELL_SCORE){
+        SetScriptResult(1000000);
+    }
+}
+
+@Initialize{
+
+    objBoss = ObjEnemy_Create(OBJ_ENEMY_BOSS);
+    ObjEnemy_Regist(objBoss);
+    let imgExRumia = GetCurrentScriptDirectory() ~ "ExRumia.png";
+    ObjPrim_SetTexture(objBoss, imgExRumia);
+    ObjSprite2D_SetSourceRect(objBoss, 64, 1, 127, 64);
+    ObjSprite2D_SetDestCenter(objBoss);
+    
+    //move da boss!!!!!!!!!!!!!
+    ObjMove_SetDestAtFrame(objBoss, GetCenterX(), 60, 60);
+    
+    //Spell card start!
+    ObjEnemyBossScene_StartSpell(objScene);
+
+    TFinalize;
+    //mainTask;
+}
+
+@MainLoop{
+    //set hitbox
+    ObjEnemy_SetIntersectionCircleToShot(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 32); 
+    ObjEnemy_SetIntersectionCircleToPlayer(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 24);
+    
+    if(count % 30 == 0){//every 30 frames
+    let angleT = GetAngleToPlayer(objBoss);//get the angle to the player (so glad thats a feature here lol)
+    CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, angleT, DS_BALL_S_RED, 5);
+    }
+    count++;
+    yield;
+}
+
+
+
+
+
+
+task mainTask{
+    //while alive, shoot at the player and then
+    while(ObjEnemy_GetInfo(objBoss,INFO_LIFE) > 0){
+        let angleT = GetAngleToPlayer(objBoss);
+        CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, angleT, DS_BALL_S_RED, 5); //5 delay frames, it means
+        wait(30);
+    }
+}
+
+//upon dying, all the boss's shots will be deleted, and so will the boss!
+task TFinalize {
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0)
+    {yield;}
+    
+    //ADD SPELL CARD BONUS
+    if(ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SHOOTDOWN_COUNT)
+        +ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SPELL_COUNT) == 0){
+    AddScore(ObjEnemyBossScene_GetInfo(objScene, INFO_SPELL_SCORE));}
+
+    Obj_Delete(objBoss);
+    DeleteShotAll(TYPE_ALL, TYPE_IMMEDIATE);//remove all of the shots, like when finishing a boss
+    SetAutoDeleteObject(true);//when true, all objs spawned by THIS script will be deleted at the end
+    CloseScript(GetOwnScriptID());
+
+    return;
+}
+
+//required functions
+
+
+//GET THE CENTER COORDS OF THE STAGE
+function GetCenterX(){
+    return GetStgFrameWidth() / 2;
+}
+    
+function GetCenterY(){
+    return GetStgFrameHeight() / 2;
+}
+
+function wait(n){
+     loop(n){yield;}
+}
+
+
+task fire{
+    if(ObjEnemy_GetInfo(objBoss, INFO_LIFE) <= 0){return;} //Default kill to prevent (0,0) spawning
+    let angleT = GetAngleToPlayer(objBoss);
+    CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, angleT, DS_BALL_S_RED, 5);
+}
+
+task movement{
+        while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+
+            ObjMove_SetDestAtFrame(objBoss, rand(GetCenterX() + 90, GetCenterX() - 90), rand(GetCenterY() - 60, GetCenterY() - 120), 60);
+            wait(240);
+        }
+    }

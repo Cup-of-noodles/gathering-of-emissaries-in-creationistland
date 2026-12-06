@@ -1,0 +1,170 @@
+#TouhouDanmakufu[Single]
+#ScriptVersion[3]
+#Title[" encasing frame"]
+#Text[" no desc for you. bad dog"] 
+
+#include "script/default_system/Default_ShotConst.txt"
+//maaaaan wtf? lulul
+
+let objBoss;
+let count = 0;
+//DIFFERENT THAN COUNT OMG
+let frameCounter = 0;
+
+let objcount = 0;
+
+
+
+let objScene = GetEnemyBossSceneObjectID();
+
+
+@Event{
+    //set boss life
+    alternative(GetEventType())
+    case(EV_REQUEST_LIFE){
+        SetScriptResult(500);
+    }
+
+    //set spell card timer!
+    case(EV_REQUEST_TIMER){
+        SetScriptResult(60);
+    }
+
+    //set the starting spellcard bonus!!!
+    case(EV_REQUEST_SPELL_SCORE){
+        SetScriptResult(1000000);
+    }
+}
+
+@Initialize{
+
+    objBoss = ObjEnemy_Create(OBJ_ENEMY_BOSS);
+    ObjEnemy_Regist(objBoss);
+    let bossSprite = GetCurrentScriptDirectory() ~ "ExRumia.png";
+    //let imgExRumia = GetCurrentScriptDirectory() ~ "BIGLETSKY.png";
+
+    //set counter
+    
+    ObjPrim_SetTexture(objBoss, bossSprite);
+    ObjSprite2D_SetSourceRect(objBoss, 64, 1, 127, 64);
+    ObjSprite2D_SetDestCenter(objBoss);
+    
+    //move da boss!!!!!!!!!!!!!
+    ObjMove_SetDestAtFrame(objBoss, GetCenterX(), 60, 60);
+   
+    //Spell card start!
+    if (ObjMove_GetX(objBoss) == GetCenterX()){}
+
+    ObjEnemyBossScene_StartSpell(objScene);
+
+    
+
+    TFinalize;
+   
+}
+
+@MainLoop{
+    //set hitbox
+    ObjEnemy_SetIntersectionCircleToShot(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 32); 
+    ObjEnemy_SetIntersectionCircleToPlayer(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 24);
+    
+    WriteLog("Frams??? " ~ ToString(frameCounter));
+   
+    frameCounter++;
+   
+        /*if (frameCounter == 40){
+            frameCounter = 0;
+            CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 3, 90, 254, 5);
+            WriteLog("FIRINF");
+        }*/
+
+
+        //fire bullets in the horizontal meridian of the screen
+        if (frameCounter == 20){
+            frameCounter = 0;
+            CreateShotA1(ObjMove_GetX(objBoss) + 1 , ObjMove_GetY(objBoss) + 100, 3, 0, 57, 5);
+            CreateShotA1(ObjMove_GetX(objBoss) - 1 , ObjMove_GetY(objBoss) + 100, 3, 180, 57, 5);
+
+            //CreateShotA1(ObjMove_GetX(objBoss) , ObjMove_GetY(objBoss) - 100, 3, 0, 57, 5);
+            WriteLog("FIRINF");
+        }
+
+}
+
+
+
+
+
+
+task mainTask(){
+    ObjMove_SetDestAtFrame(objBoss, GetCenterX(), GetCenterY(), 60);
+    loop(60){ yield; }
+    ObjEnemyBossScene_StartSpell(objScene);
+
+}
+
+
+
+//upon dying, all the boss's shots will be deleted, and so will the boss!
+task TFinalize {
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0)
+    {yield;}
+    
+    //ADD SPELL CARD BONUS
+    if(ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SHOOTDOWN_COUNT)
+        +ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SPELL_COUNT) == 0){
+    AddScore(ObjEnemyBossScene_GetInfo(objScene, INFO_SPELL_SCORE));}
+
+    Obj_Delete(objBoss);
+    DeleteShotAll(TYPE_ALL, TYPE_IMMEDIATE);//remove all of the shots, like when finishing a boss
+    SetAutoDeleteObject(true);//when true, all objs spawned by THIS script will be deleted at the end
+    CloseScript(GetOwnScriptID());
+
+    return;
+}
+
+//required functions
+
+
+//GET THE CENTER COORDS OF THE STAGE
+function GetCenterX(){
+    return GetStgFrameWidth() / 2;
+}
+    
+function GetCenterY(){
+    return GetStgFrameHeight() / 2;
+}
+
+function wait(n){
+     loop(n){yield;}
+}
+
+function rand_int(min, max){
+  return round(rand(min, max));
+}
+
+
+task movement{
+        while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+
+            ObjMove_SetDestAtFrame(objBoss, rand(GetCenterX() + 90, GetCenterX() - 90), rand(GetCenterY() - 60, GetCenterY() - 120), 60);
+            wait(240);
+        }
+}
+
+
+task bowap{
+    let angleT = rand(0, 360);
+        let objcount = 0;
+        loop{	
+            loop(5){
+                let obj = CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 3, angleT, 610, 5);
+                angleT += 360/5;
+            }
+            angleT += sin(objcount) * 6; //BOWAP
+            objcount++;
+            yield;
+        }
+}
+
+

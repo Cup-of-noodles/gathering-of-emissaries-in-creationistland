@@ -1,0 +1,218 @@
+#TouhouDanmakufu[Single]
+#ScriptVersion[3]
+#Title[" dear comrade"]
+#Text["i dunno"] 
+
+#include "script/default_system/Default_ShotConst.txt"
+//maaaaan wtf? lulul
+
+let objBoss;
+let count = 0;
+let objScene = GetEnemyBossSceneObjectID();
+
+let angleCornerShot1 = 0;
+let angleCornerShot2 = 0;
+
+
+let offsetValsX = [0, 50, -100, 90, -40, 10 ];
+let offsetValsY = [0, 10, -50, 70, 0, 0];
+
+
+//set of coords to create the balls at
+let ballCoordsX = [50, 100];
+let ballCoordsY = [50, 100];
+
+let offsetInd = 0;
+
+/**/
+
+@Event{
+    //set boss life
+    alternative(GetEventType())
+    case(EV_REQUEST_LIFE){
+        SetScriptResult(500);
+    }
+
+    //set spell card timer!
+    case(EV_REQUEST_TIMER){
+        SetScriptResult(60);
+    }
+
+    //set the starting spellcard bonus!!!
+    case(EV_REQUEST_SPELL_SCORE){
+        SetScriptResult(1000000);
+    }
+}
+
+@Initialize{
+
+    objBoss = ObjEnemy_Create(OBJ_ENEMY_BOSS);
+    ObjEnemy_Regist(objBoss);
+    let imgExRumia = GetCurrentScriptDirectory() ~ "ExRumia.png";
+    ObjPrim_SetTexture(objBoss, imgExRumia);
+    ObjSprite2D_SetSourceRect(objBoss, 64, 1, 127, 64);
+    ObjSprite2D_SetDestCenter(objBoss);
+    
+    //move da boss!!!!!!!!!!!!!
+    ObjMove_SetDestAtFrame(objBoss, GetCenterX(), 60, 60);
+    
+    //Spell card start!
+    
+
+    TFinalize;
+    mainTask;
+}
+
+@MainLoop{
+    //set hitbox
+    ObjEnemy_SetIntersectionCircleToShot(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 32); 
+    ObjEnemy_SetIntersectionCircleToPlayer(objBoss, ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 24);
+    
+    count++;
+    yield;
+
+}
+
+
+
+
+
+
+task mainTask{
+    //wait(120);
+
+    loop(60) { yield; }
+    ObjEnemyBossScene_StartSpell(objScene);
+
+   
+    shotcircle;
+    intervalMovement;
+
+    //create a method at creates a set of bullets at a set (point set)
+}
+
+
+
+//upon dying, all the boss's shots will be deleted, and so will the boss!
+task TFinalize {
+    while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0)
+    {yield;}
+    
+    //ADD SPELL CARD BONUS
+    if(ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SHOOTDOWN_COUNT)
+        +ObjEnemyBossScene_GetInfo(objScene, INFO_PLAYER_SPELL_COUNT) == 0){
+    AddScore(ObjEnemyBossScene_GetInfo(objScene, INFO_SPELL_SCORE));}
+
+    Obj_Delete(objBoss);
+    DeleteShotAll(TYPE_ALL, TYPE_IMMEDIATE);//remove all of the shots, like when finishing a boss
+    SetAutoDeleteObject(true);//when true, all objs spawned by THIS script will be deleted at the end
+    CloseScript(GetOwnScriptID());
+
+    return;
+}
+
+//required functions
+
+
+//GET THE CENTER COORDS OF THE STAGE
+function GetCenterX(){
+    return GetStgFrameWidth() / 2;
+}
+    
+function GetCenterY(){
+    return GetStgFrameHeight() / 2;
+}
+
+function wait(n){
+     loop(n){yield;}
+}
+
+function rand_int(min, max){
+  return round(rand(min, max));
+}
+
+
+task fire{
+    if(ObjEnemy_GetInfo(objBoss, INFO_LIFE) <= 0){return;} //Default kill to prevent (0,0) spawning
+    let angleT = GetAngleToPlayer(objBoss);
+    CreateShotA1(ObjMove_GetX(objBoss), ObjMove_GetY(objBoss), 2, angleT, DS_BALL_S_RED, 5);
+}
+
+
+
+
+
+//spell components
+
+task shotcircle{
+     while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+        
+        //create the balls at the points given
+
+        ascent(i in 0..(length(ballCoordsX))) {
+
+            
+            //assign each ball a task            
+            let whyarethosekidsplayingwithbuildermansballsack = CreateShotA1(ballCoordsX[i], ballCoordsY[i], 3.5, i, 79, 5);
+            //taskofthelittlebutterflies(whyarethosekidsplayingwithbuildermansballsack);
+            
+            
+         }
+
+        yield;
+        wait(100);
+    }
+}
+
+
+//task of the little bulletflies
+task taskofthelittlebutterflies(mama) {
+    let timer = 0;
+    
+    // 3. Loop until the parent bullet is deleted (off-screen, grazed/cleared, or manually deleted)
+    while (!Obj_IsDeleted(mama)) {
+        // Spawn child bullets every 15 frames
+        if (timer % 15 == 0 && timer > 0) {
+            let curX = ObjMove_GetX(mama);
+            let curY = ObjMove_GetY(mama);
+            
+            let playerAngle = GetAngleToPlayer(mama);
+
+            // Spawn 5 bullets that point to the player and transiently float there.
+            //now that i think about it, the guy who freinded john, what was his motives?
+            
+            //CreateShotA2(x, y, speed, angle, accel, maxspeed, graphic, delay)
+
+            CreateShotA2(curX, curY, 2.0, -0.2,  2, playerAngle - 60, 207, 5);
+            CreateShotA2(curX, curY, 2.0, -0.2,  2, playerAngle - 30, 207, 5);
+            CreateShotA2(curX, curY, 2.0, -0.2,  2, playerAngle, 207, 5);
+            CreateShotA2(curX, curY, 2.0, -0.2,  2, playerAngle + 30, 207, 5);
+            CreateShotA2(curX, curY, 2.0, -0.2,  2, playerAngle + 60, 207, 5);
+
+
+
+        }
+        
+       
+        yield; // Wait 1 frame
+        wait(20);
+    }
+}
+
+
+
+task intervalMovement{
+     while(ObjEnemy_GetInfo(objBoss, INFO_LIFE) > 0){
+
+        if (offsetInd >= length(offsetValsY) ){
+            offsetInd = 0;
+        }
+
+        ObjMove_SetDestAtFrame(objBoss, ObjMove_GetX(objBoss) + offsetValsX[offsetInd], ObjMove_GetY(objBoss) + offsetValsY[offsetInd], 50);
+
+        offsetInd++;
+        yield;
+        wait(150);
+    }
+}
+
